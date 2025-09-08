@@ -59,21 +59,33 @@ return
 ;   main
 ;-----------------------------
 GTG_main:
-	/*
-	;--- コマンドライン/ini取得 ---
-	ini := object()
-	; ini.path := A_LineFile
-	Loop,%0%
-	OptionCheck(%A_Index%)
-	IniRead()
-	*/
-	gOsd_Init( 2                          ; CloseMode
-		, 230                             ; Transparent
-		,                                 ; BackColor
-		,                                 ; FontColor
-		, 12                              ; FontSize
-		;              , "HackGen" )      ; 
-		, "Ricty Diminished JPYen" )      ; 
+	; INIファイルのパスを設定
+	iniFile := A_ScriptDir . "\GoogleTransOSD.ini"
+
+	; INIファイルが存在しない場合、デフォルト値で作成
+	IfNotExist, %iniFile%
+	{
+		IniWrite, 2, %iniFile%, OSD, CloseMode
+		IniWrite, 230, %iniFile%, OSD, Transparent
+		IniWrite, 44475a, %iniFile%, OSD, BackColor
+		IniWrite, 12, %iniFile%, OSD, FontSize
+		IniWrite, meiryo, %iniFile%, OSD, FontName
+	}
+
+	; INIファイルから設定を読み込み
+	IniRead, closeMode, %iniFile%, OSD, CloseMode, 2
+	IniRead, transparent, %iniFile%, OSD, Transparent, 230
+	IniRead, backColor, %iniFile%, OSD, BackColor, 44475a
+	IniRead, fontSize, %iniFile%, OSD, FontSize, 12
+	IniRead, fontName, %iniFile%, OSD, FontName, meiryo
+	;	IniRead, fontName, %iniFile%, OSD, FontName, Ricty Diminished JPYen
+
+	gOsd_Init(closeMode
+		, transparent
+		, backColor
+		,
+		, fontSize
+		, fontName)
 
 	; トレイメニューの設定
 	Menu, Tray, NoStandard
