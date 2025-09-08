@@ -16,11 +16,11 @@ C:\Windows\ShellNew\Template.ahk
 ## 2025-09-08 : GoogleTransGUI.ahk 改名
 ### ホットキー変更 ひらがなキーだと誤爆が多いため
 - 削除
-- 翻訳OSD表示      :  [ひらがな], [Ctrl]+t
+- 翻訳OSD表示     :  [ひらがな], [Ctrl]+t
 - 翻訳内容を貼付け :  [半角/全角] ダブルタップ
 
 - 新割当
-- 翻訳OSD表示      : [半角/全角]
+- 翻訳OSD表示     : [半角/全角] ダブルタップ
 - 翻訳内容を貼付け : [Ctrl]+[半角/全角] , [Ctrl]+[ひらがな]
 
 ### メニューを新たに追加
@@ -115,19 +115,30 @@ MenuHandler:
         (
 ■ 基本的な使い方：
 1. テキストを選択する
-2. 「半角/全角」キーを押す
+2. 「半角/全角」キーをダブルタップ
    → 翻訳結果がOSD（画面上）に表示されます
 
 ■ ショートカットキー：
 ・選択テキストを翻訳：
-  - 半角/全角キー
+  - 半角/全角キー ダブルタップ
 
 ・翻訳結果を貼り付け：
   - Ctrl + 半角/全角キー
   - Ctrl + ひらがなキー
 
-※ 日本語を含む場合は英語に、
-   英語のみの場合は日本語に翻訳されます
+■ 翻訳モード：
+トレイメニューから選択できます
+・自動判別（デフォルト）
+  - 日本語を含む場合は英語に
+  - 英語のみの場合は日本語に
+・日本語→英語
+・英語→日本語
+
+■ カスタマイズ：
+GoogleTransOSD.ini で以下の設定を変更できます
+・フォント（名前、サイズ）
+・背景色
+・透明度
         )
 	}
 	else if (A_ThisMenuItem = "終了(&X)") {
@@ -157,8 +168,11 @@ ExitApp
 */
 vkF3::  ; 半角/全角 
 vkF4::
-	if (translated_str:=_translate()) {
-		gOsd_Draw(translated_str)
+	; ダブルタップで翻訳文貼り付け
+	if (A_TimeSincePriorHotkey < 400) and (A_PriorHotkey == "vkF3" or A_PriorHotkey == "vkF4") {
+		if (translated_str := _translate()) {
+			gOsd_Draw(translated_str)
+		}
 	}
 return
 
@@ -172,17 +186,6 @@ return
 	_translate_and_paste()
 return
 
-
-/*
-;;;;;; ダブルタップサンプル 
-vkF3::  ; 半角/全角 
-vkF4::
-; ダブルタップで翻訳文貼り付け
-if (A_TimeSincePriorHotkey<400) and (A_PriorHotkey=="vkF3" or A_PriorHotkey=="vkF4") {
-_translate_and_paste()
-}else{
-return
-*/
 
 ;-----------------------------
 ;   翻訳モード選択メニューのハンドラー
