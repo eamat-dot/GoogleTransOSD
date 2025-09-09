@@ -42,6 +42,17 @@
   - Ctrl + 半角/全角キー
   - Ctrl + ひらがなキー
 
+### OSD画面の操作
+
+- **フォントサイズ変更**:
+  - Ctrl + マウスホイール
+- **背景の透明度変更**:
+  - Shift + マウスホイール
+- **ウィンドウサイズ変更**:
+  - Shift + Ctrl + マウスホイール
+- **簡易エディタ切替**:
+  - マウス中ボタン
+
 ### トレイメニュー
 
 - **翻訳モード**
@@ -70,7 +81,6 @@ FontName=meiryo  ; フォント名
 ```
 GoogleTransOSD/
 ├── README.md
-├── LICENSE.txt
 ├── GoogleTransOSD.ahk     # メインスクリプト
 ├── GoogleTransOSD.ini     # 設定ファイル
 ├── bin/
@@ -119,7 +129,11 @@ READMDもほぼほぼ全自動で作ってくれる。すごい時代ですね�
 
 ## ライセンス
 
-このプロジェクトはMITライセンスに基づいてライセンスされています。詳細については、license.txtファイルを参照してください
+Copyright (c) 2025 eamat.  
+Released under the MIT license  
+https://opensource.org/licenses/mit-license.php
+
+このプロジェクトはMITライセンスに基づいてライセンスされています。
 
 ## 作者
 

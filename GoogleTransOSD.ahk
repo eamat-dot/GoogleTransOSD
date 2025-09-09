@@ -6,31 +6,36 @@ AutoHotkey  : v1.1.37.02 (last version)
 Language    : Japanese
 Platform    : Win11 x64
 Author      : eamat.
-LastUpdate  : 2025.9.8
+LastUpdate  : 2025.9.9
 **********************************************************
 C:\Windows\ShellNew\Template.ahk
 */
 /*
 
 # 更新履歴
+## 2025-09-09
+* 処理中はマウスが砂時計アイコンになるように
+* OSDウィンドウの操作方法を【使い方】に追記
+* 手動でフォントサイズ、透明度を変更した場合、次回起動時に反映されるように
+* ini: フォント色を指定できるように
+* その他、細かい修正
+
 ## 2025-09-08 : GoogleTransGUI.ahk 改名
-### ホットキー変更 ひらがなキーだと誤爆が多いため
+* ホットキー変更 ひらがなキーだと誤爆が多いため
 - 削除
 - 翻訳OSD表示     :  [ひらがな], [Ctrl]+t
 - 翻訳内容を貼付け :  [半角/全角] ダブルタップ
 
-- 新割当
-- 翻訳OSD表示     : [半角/全角] ダブルタップ
-- 翻訳内容を貼付け : [Ctrl]+[半角/全角] , [Ctrl]+[ひらがな]
++ 新割当
++ 翻訳OSD表示     : [半角/全角] ダブルタップ
++ 翻訳内容を貼付け : [Ctrl]+[半角/全角] , [Ctrl]+[ひらがな]
 
-### メニューを新たに追加
+* Trayメニュー作成
++ 使い方
++ クリップボード翻訳
++ 翻訳モードの選択(日本語→英語 / 英語→日本語 / 自動判別)
 
-- 使い方
-- クリップボード翻訳
-- 翻訳モードの選択(日本語→英語 / 英語→日本語 / 自動判別)
-
-### iniファイル読み込み
-- フォントを外部から指定できるように
+* iniファイル読み込み
 
 */
 
@@ -47,7 +52,7 @@ AutoExecute:
 	SendMode Input              ; 送信中にユーザー操作を後回しにする。
 	SetWorkingDir %A_ScriptDir% ; 
 	SetTitleMatchMode ,RegEx    ;1:前方 2:中間 3:完全 RegEx:正規表現
-	Gosub,GTG_main
+	GoSub,main
 return
 
 ;=============== Include =================
@@ -58,7 +63,7 @@ return
 ;-----------------------------
 ;   main
 ;-----------------------------
-GTG_main:
+main:
 	; INIファイルのパスを設定
 	iniFile := A_ScriptDir . "\GoogleTransOSD.ini"
 
@@ -68,17 +73,20 @@ GTG_main:
 		IniWrite, 2, %iniFile%, OSD, CloseMode
 		IniWrite, 230, %iniFile%, OSD, Transparent
 		IniWrite, 44475a, %iniFile%, OSD, BackColor
+		IniWrite, f1fa8c, %iniFile%, OSD, FontColorJA
+		IniWrite, 8be9fd, %iniFile%, OSD, FontColorEN
 		IniWrite, 12, %iniFile%, OSD, FontSize
-		IniWrite, meiryo, %iniFile%, OSD, FontName
+		IniWrite, メイリオ, %iniFile%, OSD, FontName
 	}
 
 	; INIファイルから設定を読み込み
 	IniRead, closeMode, %iniFile%, OSD, CloseMode, 2
 	IniRead, transparent, %iniFile%, OSD, Transparent, 230
 	IniRead, backColor, %iniFile%, OSD, BackColor, 44475a
+	IniRead, g_FontColorJA, %iniFile%, OSD, FontColorJA, f1fa8c
+	IniRead, g_FontColorEN, %iniFile%, OSD, FontColorEN, 8be9fd
 	IniRead, fontSize, %iniFile%, OSD, FontSize, 12
-	IniRead, fontName, %iniFile%, OSD, FontName, meiryo
-	;	IniRead, fontName, %iniFile%, OSD, FontName, Ricty Diminished JPYen
+	IniRead, fontName, %iniFile%, OSD, FontName, メイリオ
 
 	gOsd_Init(closeMode
 		, transparent
@@ -104,7 +112,24 @@ GTG_main:
 
 	global g_TransMode := "auto"    ; デフォルトは自動判別
 
+	OnExit, ExitScript
+
 return
+
+;-----------------------------
+;   終了処理
+;-----------------------------
+ExitScript:
+	;** ini書き込み
+	; フォントサイズが変更されていたら保存
+	if (g_gOsdFontSize != fontSize) {
+		IniWrite, %g_gOsdFontSize%, %iniFile%, OSD, FontSize
+	}
+	; 透明度が変更されていたら保存
+	if (g_gOsdTransparent != transparent) {
+		IniWrite, %g_gOsdTransparent%, %iniFile%, OSD, Transparent
+	}
+ExitApp
 
 ;-----------------------------
 ;   メニューハンドラ
@@ -134,6 +159,19 @@ MenuHandler:
 ・日本語→英語
 ・英語→日本語
 
+■ OSD画面の操作方法：
+・フォントサイズ変更：
+  - [Ctrl] + マウスホイール
+
+・背景の透明度変更：
+  - [Shift] + マウスホイール
+
+・ウィンドウサイズ変更：
+  - [Shift] + [Ctrl] + マウスホイール
+
+・簡易エディタ切替：
+  - マウス中ボタン
+
 ■ カスタマイズ：
 GoogleTransOSD.ini で以下の設定を変更できます
 ・フォント（名前、サイズ）
@@ -150,11 +188,22 @@ GoogleTransOSD.ini で以下の設定を変更できます
 return
 
 ;-----------------------------
-;   終了処理
+;   翻訳モード選択メニューのハンドラー
 ;-----------------------------
-AHK_OnExit:
-	;   IniWrite()
-ExitApp
+TransModeHandler:
+	Menu, Tray, Uncheck, 自動判別(&A)
+	Menu, Tray, Uncheck, 日本語→英語(&J)
+	Menu, Tray, Uncheck, 英語→日本語(&E)
+	Menu, Tray, Check, %A_ThisMenuItem%
+
+	if (A_ThisMenuItem = "自動判別(&A)")
+		g_TransMode := "auto"
+	else if (A_ThisMenuItem = "日本語→英語(&J)")
+		g_TransMode := "ja2en"
+	else if (A_ThisMenuItem = "英語→日本語(&E)")
+		g_TransMode := "en2ja"
+return
+
 
 ;==============================================
 ;     HotKeys Event
@@ -187,35 +236,29 @@ return
 return
 
 
-;-----------------------------
-;   翻訳モード選択メニューのハンドラー
-;-----------------------------
-TransModeHandler:
-	Menu, Tray, Uncheck, 自動判別(&A)
-	Menu, Tray, Uncheck, 日本語→英語(&J)
-	Menu, Tray, Uncheck, 英語→日本語(&E)
-	Menu, Tray, Check, %A_ThisMenuItem%
-
-	if (A_ThisMenuItem = "自動判別(&A)")
-		g_TransMode := "auto"
-	else if (A_ThisMenuItem = "日本語→英語(&J)")
-		g_TransMode := "ja2en"
-	else if (A_ThisMenuItem = "英語→日本語(&E)")
-		g_TransMode := "en2ja"
-return
 
 ;==============================================
 ;     Functions
 ;==============================================
-_translate(target_str=""){
-	global g_gOsdFontColor, g_TransMode
+
+
+/**
+*  選択範囲を翻訳して透過表示
+* @param target_str : 翻訳する文字列 (空文字列の場合、選択範囲を取得して翻訳する)
+*/
+_translate(target_str:=""){
+	global g_gOsdFontColor, g_TransMode, g_FontColorJA, g_FontColorEN
 
 	if (!IsFunc("gOsd_Init") || !IsFunc("GoogleTranslate")) {
 		MsgBox,48,Google翻訳スプリクトが無効になっています。,Not include GoogleTrans.ahk & gOsd.ahk,5
 		return
 	}
 
-	if (target_str == "") {	
+	; マウスカーソルを砂時計に変更
+	__SetMouseCursor_WAIT()
+
+	; 選択範囲のテキストをクリップボード経由で取得
+	if (target_str == "") {
 		clip_save:=Clipboard
 		Clipboard:=""
 		Send,^c
@@ -228,28 +271,40 @@ _translate(target_str=""){
 	}
 
 	if (target_str != "") {
+
 		; 翻訳モードに応じて処理
-		if (g_TransMode = "ja2en") {
-			lang := "en"
-			g_gOsdFontColor := "8be9fd"
+		Switch g_TransMode {
+			Case "ja2en": 				lang := "en"
+			Case "en2ja": 				lang := "ja"
+
+			Default:  ; auto:
+				; 選択文字列に1バイト文字以外が含まれる場合、日本語→英語翻訳　"[^\x01-\x7E]"
+				;https://qiita.com/draganmaistir/items/0bf4a2ff484523a2dee9
+
+				if (RegExMatch(target_str, "[\p{Hiragana}\p{Katakana}\p{Han}]")) {
+					lang := "en"                                    ; to English
+				}else{
+					lang := "ja"                                    ; to Japanese
+				}
 		}
-		else if (g_TransMode = "en2ja") {
-			lang := "ja"
-			g_gOsdFontColor := "f1fa8c"
+
+		; フォントカラーを設定
+		Switch lang {
+			Case "ja": g_gOsdFontColor := g_FontColorJA
+			Case "en": g_gOsdFontColor := g_FontColorEN
 		}
-		else {  ; auto
-			if (RegExMatch(target_str, "[\p{Hiragana}\p{Katakana}\p{Han}]")) {
-				lang := "en"                                    ; to English
-				g_gOsdFontColor := "8be9fd"
-			}else{
-				lang := "ja"                                    ; to Japanease
-				g_gOsdFontColor := "f1fa8c"
-			}
-		}
-		return GoogleTranslate(target_str,,lang)
+
+		; 翻訳を実行
+		translated := GoogleTranslate(target_str,,lang)
 	}
+
+	__RestoreCursor()	; マウスカーソルを元に戻す
+	return translated
 }
 
+/**
+*  選択範囲を翻訳して貼り付け
+*/
 _translate_and_paste(){
 	translated_str := _translate()
 	undo_str := Clipboard
@@ -261,4 +316,25 @@ _translate_and_paste(){
 	Send,^v
 	sleep, 100
 	Clipboard := undo_str ; 元に戻す用
+}
+
+/**
+* マウスカーソルを待機状態に変更する
+*/
+__SetMouseCursor_WAIT(){
+	; 参考: https://www.autohotkey.com/board/topic/32608-changing-the-system-cursor/
+	; IDC_WAIT (砂時計)
+
+	__RestoreCursor()
+	hCursor  := DllCall("LoadCursor", Uint, 0, Int, IDC_WAIT:=32514) 
+	Cursors = 32512,32513,32514,32515,32516,32640,32641,32642,32643,32644,32645,32646,32648,32649,32650,32651
+	Loop, Parse, Cursors, `,
+		DllCall("SetSystemCursor", Uint, hCursor , Int, A_Loopfield )
+}
+
+/**
+* マウスカーソルを元に戻す
+*/
+__RestoreCursor() {
+	return DllCall("SystemParametersInfo", "uint", SPI_SETCURSORS := 0x57, "uint", 0, "ptr", 0, "uint", 0)
 }
